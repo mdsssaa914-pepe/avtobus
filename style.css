@@ -1,0 +1,323 @@
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --card-soft: #162033;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --bus: #facc15;
+  --user: #22c55e;
+  --border: rgba(148, 163, 184, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+
+.app {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@keyframes slideInFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.topbar,
+.geo-card,
+.route-board,
+.stop-row {
+  animation: slideInFromLeft 0.6s ease both;
+  animation-timeline: view();
+  animation-range: entry 0% entry 35%;
+  transition: opacity 0.3s ease, transform 0.3s ease, background 0.15s ease;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0284c7;
+  background: rgba(56, 189, 248, 0.16);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+h1 {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.btn {
+  background: var(--accent);
+  color: #082f49;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.geo-card,
+.route-board {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+
+.geo-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.geo-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.geo-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 4px rgba(148, 163, 184, 0.2);
+}
+
+.geo-dot.active {
+  background: var(--user);
+  box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.22);
+}
+
+.geo-dot.fallback {
+  background: var(--bus);
+  box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.22);
+}
+
+.geo-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.geo-coords {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.nearest-box {
+  text-align: right;
+}
+
+.nearest-label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.nearest-box strong {
+  color: var(--accent);
+  font-size: 14px;
+}
+
+.legend {
+  display: flex;
+  gap: 18px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.bus-dot {
+  background: var(--bus);
+}
+
+.user-dot {
+  background: var(--user);
+}
+
+.stop-dot {
+  background: var(--accent);
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.stop-row {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px;
+  border-radius: 12px;
+}
+
+.stop-row:hover {
+  background: var(--card-soft);
+}
+
+.track-col {
+  position: relative;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.line-segment {
+  position: absolute;
+  width: 4px;
+  height: 100%;
+  background: rgba(56, 189, 248, 0.35);
+  left: 16px;
+}
+
+.stop-row:first-child .line-segment {
+  height: 50%;
+  top: 50%;
+}
+
+.stop-row:last-child .line-segment {
+  height: 50%;
+  top: 0;
+}
+
+.stop-marker {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--card);
+  margin-right: auto;
+  margin-left: 12px;
+}
+
+.bus-badge,
+.user-badge {
+  position: relative;
+  z-index: 2;
+  font-size: 16px;
+  line-height: 1;
+  margin-left: 4px;
+}
+
+.stop-name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.stop-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.stop-eta {
+  text-align: right;
+}
+
+.eta-main {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.eta-clock {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.stop-row.is-passed {
+  opacity: 0.48;
+}
+
+.stop-row.is-bus {
+  background: rgba(250, 204, 21, 0.1);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+}
+
+.stop-row.is-bus .eta-main {
+  color: var(--bus);
+}
+
+.stop-row.is-user {
+  outline: 1px solid rgba(34, 197, 94, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar,
+  .geo-card,
+  .route-board,
+  .stop-row,
+  .btn {
+    animation: none !important;
+    animation-timeline: auto !important;
+    animation-range: normal !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .stop-row.is-passed {
+    opacity: 0.48 !important;
+  }
+}

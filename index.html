@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Автобус — 10 остановок и геолокация</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div class="app">
+        <header class="topbar">
+            <div>
+                <span class="badge">Маршрут № 58</span>
+                <h1>Куда и во сколько приедет автобус</h1>
+            </div>
+            <button id="refreshBtn" class="btn" type="button">Обновить время</button>
+        </header>
+
+        <section class="geo-card">
+            <div class="geo-info">
+                <span class="geo-dot" id="geoDot"></span>
+                <div>
+                    <div class="geo-title" id="geoStatus">Определяем вашу геопозицию...</div>
+                    <div class="geo-coords" id="geoCoords">Координаты: —</div>
+                </div>
+            </div>
+            <div class="nearest-box">
+                <span class="nearest-label">Ближайшая остановка</span>
+                <strong id="nearestStop">—</strong>
+            </div>
+        </section>
+
+        <main class="route-board">
+            <div class="legend">
+                <span><i class="dot bus-dot"></i> Автобус</span>
+                <span><i class="dot user-dot"></i> Вы</span>
+                <span><i class="dot stop-dot"></i> Остановка</span>
+            </div>
+
+            <div class="timeline" id="stopsList"></div>
+        </main>
+    </div>
+
+    <script>
+        const stopsData = [
+            { name: "Чиланзар, 1-й квартал", lat: 41.2856, lon: 69.2034 },
+            { name: "Метро Мирзо Улугбек", lat: 41.2891, lon: 69.2118 },
+            { name: "Парк Гафура Гуляма", lat: 41.2942, lon: 69.2205 },
+            { name: "Улица Мукими", lat: 41.2985, lon: 69.2289 },
+            { name: "Дружба народов", lat: 41.3041, lon: 69.2402 },
+            { name: "Площадь Независимости", lat: 41.3112, lon: 69.2458 },
+            { name: "ЦУМ / Навои", lat: 41.3168, lon: 69.2541 },
+            { name: "Алайский рынок", lat: 41.3245, lon: 69.2712 },
+            { name: "Юнусабад, 4-й квартал", lat: 41.3389, lon: 69.2845 },
+            { name: "Конечная — ТТЗ", lat: 41.3510, lon: 69.3120 }
+        ];
+
+        const stopsListEl = document.getElementById("stopsList");
+        const refreshBtn = document.getElementById("refreshBtn");
+        const geoStatusEl = document.getElementById("geoStatus");
+        const geoCoordsEl = document.getElementById("geoCoords");
+        const geoDotEl = document.getElementById("geoDot");
+        const nearestStopEl = document.getElementById("nearestStop");
+
+        let userCoords = { lat: 41.2995, lon: 69.2401 };
+        let busIndex = 2;
+        let arrivalMinutes = [];
+
+        function randomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function distanceMeters(a, b) {
+            const toRad = (v) => (v * Math.PI) / 180;
+            const R = 6371000;
+            const dLat = toRad(b.lat - a.lat);
+            const dLon = toRad(b.lon - a.lon);
+            const x =
+                Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+            return Math.round(2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)));
+        }
+
+        function formatClockTime(minutesFromNow) {
+            const future = new Date(Date.now() + minutesFromNow * 60000);
+            return future.toTimeString().slice(0, 5);
+        }
+
+        function generateSchedule() {
+            busIndex = randomInt(0, stopsData.length - 2);
+            let currentMin = randomInt(1, 5);
+            arrivalMinutes = stopsData.map((_, idx) => {
+                if (idx < busIndex) return null;
+                if (idx === busIndex) return 0;
+                currentMin += randomInt(2, 6);
+                return currentMin;
+            });
+        }
+
+        function render() {
+            const distances = stopsData.map((s) => distanceMeters(userCoords, s));
+            let nearestIdx = 0;
+            for (let i = 1; i < distances.length; i++) {
+                if (distances[i] < distances[nearestIdx]) nearestIdx = i;
+            }
+
+            nearestStopEl.textContent = `${stopsData[nearestIdx].name} (${distances[nearestIdx]} м)`;
+            stopsListEl.innerHTML = "";
+
+            stopsData.forEach((stop, idx) => {
+                const row = document.createElement("div");
+                const isPassed = idx < busIndex;
+                const isBusHere = idx === busIndex;
+                const isUserHere = idx === nearestIdx;
+
+                row.className = [
+                    "stop-row",
+                    isPassed ? "is-passed" : "",
+                    isBusHere ? "is-bus" : "",
+                    isUserHere ? "is-user" : ""
+                ]
+                    .filter(Boolean)
+                    .join(" ");
+
+                let etaText = "Проехал";
+                let clockText = "—";
+                if (isBusHere) {
+                    etaText = "Сейчас на остановке";
+                    clockText = formatClockTime(0);
+                } else if (arrivalMinutes[idx] !== null) {
+                    etaText = `Через ${arrivalMinutes[idx]} мин`;
+                    clockText = `в ${formatClockTime(arrivalMinutes[idx])}`;
+                }
+
+                row.innerHTML = `
+          <div class="track-col">
+            <span class="line-segment"></span>
+            <span class="stop-marker"></span>
+            ${isBusHere ? '<span class="bus-badge" title="Автобус здесь">🚌</span>' : ""}
+            ${isUserHere ? '<span class="user-badge" title="Вы рядом">📍</span>' : ""}
+          </div>
+          <div class="stop-main">
+            <div class="stop-name">${idx + 1}. ${stop.name}</div>
+            <div class="stop-meta">До вас ~${distances[idx]} м</div>
+          </div>
+          <div class="stop-eta">
+            <div class="eta-main">${etaText}</div>
+            <div class="eta-clock">${clockText}</div>
+          </div>
+        `;
+
+                stopsListEl.appendChild(row);
+            });
+        }
+
+        function detectLocation() {
+            if (!navigator.geolocation) {
+                geoStatusEl.textContent = "Геолокация не поддерживается — показан пример в Ташкенте";
+                geoCoordsEl.textContent = `Координаты: ${userCoords.lat.toFixed(4)}, ${userCoords.lon.toFixed(4)}`;
+                geoDotEl.classList.add("fallback");
+                render();
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    userCoords = {
+                        lat: pos.coords.latitude,
+                        lon: pos.coords.longitude
+                    };
+                    geoStatusEl.textContent = "Геолокация определена";
+                    geoCoordsEl.textContent = `Координаты: ${userCoords.lat.toFixed(4)}, ${userCoords.lon.toFixed(4)} (±${Math.round(pos.coords.accuracy)} м)`;
+                    geoDotEl.classList.add("active");
+                    render();
+                },
+                () => {
+                    geoStatusEl.textContent = "Доступ к геолокации закрыт — использована точка по умолчанию";
+                    geoCoordsEl.textContent = `Координаты: ${userCoords.lat.toFixed(4)}, ${userCoords.lon.toFixed(4)}`;
+                    geoDotEl.classList.add("fallback");
+                    render();
+                }
+            );
+        }
+
+        refreshBtn.addEventListener("click", () => {
+            generateSchedule();
+            render();
+        });
+
+        generateSchedule();
+        detectLocation();
+    </script>
+</body>
+
+</html>
